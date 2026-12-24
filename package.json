@@ -1,8 +1,8 @@
 {
   "homepage": "https://learngraphic0003.github.io/router",
-  "name": "router",
+  "name": "snakes-and-ladders",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "predeploy": "npm run build",
@@ -32,5 +32,6 @@
     "postcss": "^8.5.1",
     "tailwindcss": "^3.4.17",
     "vite": "^6.0.5"
-  }
+  },
+  "description": "A polished two-player Snakes and Ladders game built with React and Vite."
 }
