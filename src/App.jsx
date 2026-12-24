@@ -1,164 +1,200 @@
-import React, { useState, useEffect } from 'react';
-import './App.css';
+import { useMemo, useState } from "react";
+import "./App.css";
 
-const a = prompt("Please enter first player's name");
-const b = prompt("Please enter second player's name");
+const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
+const LADDERS = { 2: 23, 4: 14, 8: 30, 21: 42, 28: 76, 50: 67, 71: 92, 80: 99 };
+const COLORS = ["coral", "blue"];
 
-// Snake and Ladder game component
-const App = () => {
-  // Initialize the game state
-  const [transform, setTransform] = useState('rotateX(0deg) rotateY(0deg)');
-  const [player1Position, setPlayer1Position] = useState(0);
-  const [player2Position, setPlayer2Position] = useState(0);
-  const [currentPlayer, setCurrentPlayer] = useState(a);
-  const [message, setMessage] = useState('');
-  const [mass, setMass] = useState('');
-   const [result, setResult] = useState('start');
+function createBoard() {
+  return Array.from({ length: 100 }, (_, index) => {
+    const row = Math.floor(index / 10);
+    const col = index % 10;
+    const base = (9 - row) * 10 + 1;
+    return row % 2 === 0 ? base + col : base + (9 - col);
+  });
+}
 
-  // Snake and Ladder board configuration
-  const snakes = {
-    17: 4,
-    54: 34,
-    69: 19,
-    67: 60,
-    84: 27,
-    93: 73,
-    95: 75,
-    99: 78,
-  };
+const BOARD = createBoard();
 
-  const ladders = {
-    2: 31,
-    7: 14,
-    20: 38,
-    23: 87,
-    40: 59,
-    51: 64,
-    68: 90,
-    71: 91,
-  };
+function PipDice({ value, rolling }) {
+  return (
+    <div className={`dice-face ${rolling ? "is-rolling" : ""}`} aria-label={`Dice shows ${value}`}>
+      {Array.from({ length: value }, (_, i) => <span className="pip" key={i} />)}
+    </div>
+  );
+}
 
-  // Function to speak text
-  const speak = (text) => {
-    const text_speak = new SpeechSynthesisUtterance(text);
-    text_speak.rate = 1;
-    text_speak.volume = 1;
-    text_speak.pitch = 1;
-    window.speechSynthesis.speak(text_speak);
-  };
+export default function App() {
+  const [names, setNames] = useState(["Player 1", "Player 2"]);
+  const [players, setPlayers] = useState([
+    { name: "Player 1", position: 0, color: COLORS[0] },
+    { name: "Player 2", position: 0, color: COLORS[1] },
+  ]);
+  const [started, setStarted] = useState(false);
+  const [turn, setTurn] = useState(0);
+  const [dice, setDice] = useState(1);
+  const [rolling, setRolling] = useState(false);
+  const [winner, setWinner] = useState(null);
+  const [message, setMessage] = useState("Roll the dice to begin your journey.");
+  const [lastMove, setLastMove] = useState(null);
 
-  // Using useEffect to trigger the speech on page load
-  useEffect(() => {
-    speak(`Hello ${a} and ${b}, let's play!`);
-  }, []);
+  const occupied = useMemo(() => {
+    const map = {};
+    players.forEach((player, index) => {
+      if (player.position > 0) (map[player.position] ||= []).push(index);
+    });
+    return map;
+  }, [players]);
 
-  // Function to roll the dice and move the player
-  const rollDice = () => {
-    
-    const dice = Math.floor(Math.random() * 6) + 1;
-    setMessage(`You rolled: ${dice}`);
-    setResult (` ${dice}` )
-    
-    const xRotation = Math.floor(dice) * 90;
-    const yRotation = Math.floor(dice) * 90;
-    setTransform(`rotateX(${xRotation}deg) rotateY(${yRotation}deg)`);
+  function startGame(event) {
+    event.preventDefault();
+    const cleanNames = names.map((name, index) => name.trim() || `Player ${index + 1}`);
+    setNames(cleanNames);
+    setPlayers(cleanNames.map((name, index) => ({ name, position: 0, color: COLORS[index] })));
+    setTurn(0);
+    setDice(1);
+    setWinner(null);
+    setLastMove(null);
+    setMessage("Game on! " + cleanNames[0] + " rolls first.");
+    setStarted(true);
+  }
 
-    setTimeout(() => {
-      let newPosition = currentPlayer === a ? player1Position + dice : player2Position + dice;
+  function resetGame() {
+    setPlayers(names.map((name, index) => ({ name, position: 0, color: COLORS[index] })));
+    setTurn(0);
+    setDice(1);
+    setWinner(null);
+    setRolling(false);
+    setLastMove(null);
+    setMessage("New round! " + names[0] + " rolls first.");
+  }
 
-      if (newPosition > 100) {
-        setMessage("Game finished");
-        speak("Game finished");
+  function rollDice() {
+    if (!started || rolling || winner !== null) return;
+    setRolling(true);
+    const value = Math.floor(Math.random() * 6) + 1;
+    window.setTimeout(() => {
+      setDice(value);
+      const active = players[turn];
+      const previous = active.position;
+      const attempted = previous + value;
+      if (attempted > 100) {
+        setMessage(`${active.name} rolled a ${value}. Need an exact roll to reach 100!`);
+        setLastMove({ type: "wait", from: previous, to: previous, value });
+        setTurn((turn + 1) % 2);
+        setRolling(false);
         return;
       }
 
-      // Check for snakes
-      if (snakes[newPosition]) {
-        newPosition = snakes[newPosition];
-        setMass(`Player ${currentPlayer === a ? a : b} hit a snake! Moving to position ${newPosition}`);
-        speak(`Hit snake, ${currentPlayer === a ? a : b} go to position ${newPosition}`);
+      let destination = attempted;
+      let eventType = "move";
+      if (SNAKES[destination]) {
+        destination = SNAKES[destination];
+        eventType = "snake";
+      } else if (LADDERS[destination]) {
+        destination = LADDERS[destination];
+        eventType = "ladder";
       }
 
-      // Check for ladders
-      if (ladders[newPosition]) {
-        newPosition = ladders[newPosition];
-        setMessage(`Player ${currentPlayer === a ? a : b} climbed a ladder! Moving to position ${newPosition}`);
-        speak(`Climbed ladder, ${currentPlayer === a ? a : b} go to position ${newPosition}`);
-      }
-
-      // Update player position
-      if (currentPlayer === a) {
-        setPlayer1Position(newPosition);
-      } else {
-        setPlayer2Position(newPosition);
-      }
-
-      // Check for winner
-      if (newPosition === 100) {
-        setMessage(`${currentPlayer} wins!`);
-        speak(`${currentPlayer} wins!`);
-        return;
-      }
-
-      // Switch turns
-      setCurrentPlayer(currentPlayer === a ? b : a);
-    }, 1500);
-  };
-
-  // Function to render the board (100 squares)
-  const renderBoard = () => {
-    const board = [];
-    for (let i = 100; i >= 1; i--) {
-      const isSnake = snakes[i];
-      const isLadder = ladders[i];
-      const isPlayer1 = player1Position === i;
-      const isPlayer2 = player2Position === i;
-
-      board.push(
-        <div
-          key={i}
-          className={`square ${isSnake ? 'snake' : ''} ${isLadder ? 'ladder' : ''} ${isPlayer1 ? 'player1' : ''} ${isPlayer2 ? 'player2' : ''}`}
-        >
-          {i}
-        </div>
+      const nextPlayers = players.map((player, index) =>
+        index === turn ? { ...player, position: destination } : player
       );
-    }
-    return board;
-  };
+      setPlayers(nextPlayers);
+      setLastMove({ type: eventType, from: attempted, to: destination, value });
+
+      if (destination === 100) {
+        setWinner(turn);
+        setMessage(`🎉 ${active.name} wins the game! What a climb!`);
+      } else if (eventType === "snake") {
+        setMessage(`Oh no! ${active.name} landed on ${attempted} and slid down to ${destination}.`);
+        setTurn((turn + 1) % 2);
+      } else if (eventType === "ladder") {
+        setMessage(`Wonderful! ${active.name} climbed from ${attempted} to ${destination}.`);
+        setTurn((turn + 1) % 2);
+      } else {
+        setMessage(`${active.name} moved to square ${destination}.`);
+        setTurn((turn + 1) % 2);
+      }
+      setRolling(false);
+    }, 650);
+  }
 
   return (
-    <>
-      <div className="game-container">
-        <h1 className="text-blue-600 font-bold text-2xl">Snake and Ladder Game</h1>
+    <main className="game-page">
+      <header className="topbar">
+        <a className="wordmark" href="#" aria-label="Playroom home"><span className="wordmark-icon">✳</span> PLAYROOM<span className="wordmark-dot">.</span></a>
+        <div className="topbar-note"><span className="online-dot" /> THE CLASSIC, TOGETHER</div>
+        <button className="text-button" onClick={() => { setStarted(false); resetGame(); }}>New game ↗</button>
+      </header>
 
-        <div className="board">
-          <div className="board-grid">{renderBoard()}</div>
-          <div className="controls">
-            <div className="player-info">
-              <p>Player {a}: {player1Position}</p>
-              <p>Player {b}: {player2Position}</p>
+      <section className="intro">
+        <div className="intro-copy">
+          <p className="eyebrow">A LITTLE LUCK. A LOT OF FUN.</p>
+          <h1>Snakes <em>&</em><br/>Ladders<span>.</span></h1>
+          <p className="intro-description">Climb a little higher. Watch your step. The finish line is just around the corner.</p>
+          <div className="game-facts"><span>↗ 2 players</span><span>100 squares</span><span>1 lucky dice</span></div>
+        </div>
+        <aside className="rules-card">
+          <span className="rules-number">HOW TO PLAY / 01</span>
+          <div className="rule-line"><span className="rule-icon ladder-icon">↗</span><p><strong>Find a ladder</strong><br/>Climb up and get ahead.</p></div>
+          <div className="rule-line"><span className="rule-icon snake-icon">↘</span><p><strong>Watch for snakes</strong><br/>They'll send you sliding back.</p></div>
+          <div className="rule-line"><span className="rule-icon finish-icon">★</span><p><strong>Reach square 100</strong><br/>You need the exact number to win.</p></div>
+        </aside>
+      </section>
+
+      {!started ? (
+        <section className="setup-card">
+          <div><p className="eyebrow">BEFORE WE BEGIN</p><h2>Who's playing today?</h2><p className="setup-copy">Pick your names, then let the good times roll.</p></div>
+          <form className="setup-form" onSubmit={startGame}>
+            <label>PLAYER ONE<input maxLength={18} value={names[0]} onChange={e => setNames([e.target.value, names[1]])} placeholder="Enter first name"/></label>
+            <label>PLAYER TWO<input maxLength={18} value={names[1]} onChange={e => setNames([names[0], e.target.value])} placeholder="Enter second name"/></label>
+            <button className="primary-button" type="submit">Start the game <span>→</span></button>
+          </form>
+        </section>
+      ) : (
+        <section className="play-layout">
+          <div className="board-wrap">
+            <div className="board-heading"><div><p className="eyebrow">THE GAME BOARD</p><h2>Make your move.</h2></div><span className="board-count">01 — 100</span></div>
+            <div className="board-grid" role="grid" aria-label="Snakes and ladders game board">
+              {BOARD.map((number) => {
+                const isSnake = Boolean(SNAKES[number]);
+                const isLadder = Boolean(LADDERS[number]);
+                const tokens = occupied[number] || [];
+                return <div className={`board-cell tone-${Math.floor((number - 1) / 10) % 2} ${isSnake ? "has-snake" : ""} ${isLadder ? "has-ladder" : ""} `} key={number} role="gridcell" aria-label={`Square ${number}`}>
+                  <span className="cell-number">{number}</span>
+                  {isSnake && <span className="cell-mark snake-mark" title={`Snake to ${SNAKES[number]}`}>↘</span>}
+                  {isLadder && <span className="cell-mark ladder-mark" title={`Ladder to ${LADDERS[number]}`}>↗</span>}
+                  {tokens.length > 0 && <span className="tokens">{tokens.map(index => <i className={`player-token ${players[index].color}`} key={index} title={players[index].name}>{players[index].name.slice(0, 1).toUpperCase()}</i>)}</span>}
+                  {number === 100 && <span className="finish-flag">★</span>}
+                </div>;
+              })}
             </div>
-            <button className="roll-button" onClick={rollDice}>
-              Roll Dice ({currentPlayer})
-            </button>
-            <p className="message">{message}</p>
-            <span className="text-red-600">{mass}</span>
+            <div className="board-legend"><span><i className="legend-dot coral"/> {players[0].name}</span><span><i className="legend-dot blue"/> {players[1].name}</span><span><b className="legend-up">↗</b> Ladder</span><span><b className="legend-down">↘</b> Snake</span></div>
           </div>
-        </div>
-      </div>
 
-      <div className="container">
-        <div className="dice" id="dice" style={{ transform }}>
-          <div className="face face-1  ">  {result} </div>
-          <div className="face face-2"> {result} </div>
-          <div className="face face-3"> {result}</div>
-          <div className="face face-4">{result}</div>
-          <div className="face face-5"> {result}</div>
-          <div className="face face-6">{result}</div>
-        </div>
-      </div>
-    </>
+          <aside className="game-sidebar">
+            <div className="turn-card">
+              <p className="eyebrow">CURRENT TURN</p>
+              <div className="turn-player"><i className={`legend-dot ${players[turn].color}`}/><strong>{winner !== null ? "Game over" : players[turn].name}</strong></div>
+              <div className="dice-area"><PipDice value={dice} rolling={rolling}/><span>{rolling ? "Rolling…" : "Your lucky number"}</span></div>
+              <button className="roll-button" onClick={rollDice} disabled={rolling || winner !== null}>{rolling ? "Rolling the dice…" : winner !== null ? "Winner!" : "Roll the dice"} <span>↗</span></button>
+              <p className="turn-message" aria-live="polite">{message}</p>
+            </div>
+            <div className="score-card">
+              <div className="score-heading"><span>PLAYER STANDINGS</span><span>POSITION</span></div>
+              {players.map((player, index) => <div className={`score-player ${turn === index && winner === null ? "is-active" : ""}`} key={player.color}>
+                <div className="score-name"><i className={`legend-dot ${player.color}`}/><span>{player.name}</span>{winner === index && <b>WINNER</b>}</div>
+                <strong>{player.position || "START"}</strong>
+                <div className="progress-track"><i style={{ width: `${player.position}%` }} /></div>
+              </div>)}
+              <button className="reset-button" onClick={resetGame}>↻ Restart round</button>
+            </div>
+            {lastMove && <div className="last-move"><span className="eyebrow">LAST MOVE</span><strong>{lastMove.type === "snake" ? "Slid down" : lastMove.type === "ladder" ? "Climbed up" : lastMove.type === "wait" ? "Not quite" : "Moved forward"}</strong><span>Rolled {lastMove.value} · {lastMove.from === lastMove.to ? `Stayed at ${lastMove.to || "start"}` : `${lastMove.from} → ${lastMove.to}`}</span></div>}
+          </aside>
+        </section>
+      )}
+
+      <footer className="page-footer"><span>GOOD GAMES ARE BETTER TOGETHER.</span><span>Take turns. Have fun. Be kind. ✳</span></footer>
+    </main>
   );
-};
-
-export default App;
+}
