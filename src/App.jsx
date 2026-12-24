@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 
 const SNAKES = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78 };
@@ -37,6 +37,9 @@ export default function App() {
   const [winner, setWinner] = useState(null);
   const [message, setMessage] = useState("Roll the dice to begin your journey.");
   const [lastMove, setLastMove] = useState(null);
+  const rollTimer = useRef(null);
+
+  useEffect(() => () => window.clearTimeout(rollTimer.current), []);
 
   const occupied = useMemo(() => {
     const map = {};
@@ -48,6 +51,7 @@ export default function App() {
 
   function startGame(event) {
     event.preventDefault();
+    window.clearTimeout(rollTimer.current);
     const cleanNames = names.map((name, index) => name.trim() || `Player ${index + 1}`);
     setNames(cleanNames);
     setPlayers(cleanNames.map((name, index) => ({ name, position: 0, color: COLORS[index] })));
@@ -60,6 +64,7 @@ export default function App() {
   }
 
   function resetGame() {
+    window.clearTimeout(rollTimer.current);
     setPlayers(names.map((name, index) => ({ name, position: 0, color: COLORS[index] })));
     setTurn(0);
     setDice(1);
@@ -73,7 +78,7 @@ export default function App() {
     if (!started || rolling || winner !== null) return;
     setRolling(true);
     const value = Math.floor(Math.random() * 6) + 1;
-    window.setTimeout(() => {
+    rollTimer.current = window.setTimeout(() => {
       setDice(value);
       const active = players[turn];
       const previous = active.position;
