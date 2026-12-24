@@ -1,56 +1,286 @@
-/* Original Snake & Ladder look, with a cleaner setup panel and responsive controls */
-.game-container{text-align:center;margin:18px auto 35px;font-family:Arial,sans-serif;width:min(1100px,96%)}
-.game-container>h1{font-size:28px;color:#174d2b;margin:10px 0 22px}
-.game-layout{display:flex;justify-content:center;align-items:flex-start;gap:34px}
-.board{display:flex;flex-direction:column;align-items:center;flex:0 1 520px;min-width:0}
-.board-grid{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));position:relative;background-image:url('/9cbb23a42e3a08d88f05a3dbd442ae8c.998x1000x1.jpg');background-repeat:no-repeat;background-size:cover;border:3px solid #333;box-shadow:0 5px 18px #0002}
-.square{display:flex;justify-content:center;align-items:center;background-color:#ffffff45;border:1px solid #ddd9;font-size:clamp(8px,1vw,12px);font-weight:bold;width:100%;height:100%;position:relative;color:#222;text-shadow:0 1px 2px #fff}
-.square-number{position:absolute;top:3px;left:4px;z-index:1}
-.square.snake{background-color:#e74c3c45}.square.ladder{background-color:#4caf5045}
-.square-mark{position:absolute;font-size:clamp(13px,2vw,24px);font-weight:900;opacity:.8}
-.snake-mark{color:#b51e17}.ladder-mark{color:#176b2b}
-.player1,.player2{border-radius:50%;width:70%;height:70%;align-self:center;justify-self:center;z-index:2;color:white;border:2px solid white;box-shadow:0 2px 5px #0005}
-.player1{background-color:#ef0808}.player2{background-color:#2b00ff}
-.token-letter{font-size:clamp(9px,1vw,13px);font-weight:800;z-index:3;color:white;text-shadow:0 1px 2px #000}
-.board-legend{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#444}
-.board-legend span{display:flex;align-items:center;gap:6px}
-.legend-player,.player-one-dot,.player-two-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:0 0 auto}
-.player-one-dot{background:#ef0808}.player-two-dot{background:#2b00ff}
-.controls{width:270px;flex:0 0 270px;margin-top:8px;padding:20px;background:#f7f9f5;border:1px solid #d8e0d5;border-radius:12px;box-shadow:0 5px 18px #00000012;text-align:center}
-.turn-label{font-size:11px;letter-spacing:2px;color:#647568;font-weight:bold}
-.controls h2{font-size:23px;margin:8px 0 16px;color:#245b32;overflow-wrap:anywhere}
-.controls h2.turn-two{color:#3032a5}
-.player-info{display:grid;gap:8px;margin:0 0 14px}
-.player-info p{margin:0;padding:9px 10px;border-radius:6px;background:#fff;border:1px solid #e0e5dc;display:flex;align-items:center;gap:8px;font-size:13px;text-align:left}
-.player-info p b{margin-left:auto}
-.dice-stage{height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;perspective:600px}
-.dice-stage>p{margin:0;font-size:12px;color:#59675c}
-.dice{position:relative;width:76px;height:76px;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.25,1,.5,1)}
-.face{position:absolute;width:76px;height:76px;border:2px solid #333;display:flex;justify-content:center;align-items:center;font-size:2rem;font-weight:bold;color:white;box-shadow:inset 0 0 10px #0003;border-radius:7px}
-.face-1{transform:rotateY(0deg) translateZ(38px);background:#ff6666}
-.face-2{transform:rotateY(90deg) translateZ(38px);background:#ffcc66}
-.face-3{transform:rotateY(180deg) translateZ(38px);background:#66aa66}
-.face-4{transform:rotateY(-90deg) translateZ(38px);background:#66aadd}
-.face-5{transform:rotateX(90deg) translateZ(38px);background:#9966cc}
-.face-6{transform:rotateX(-90deg) translateZ(38px);background:#cc6699}
-.roll-button,.start-button{width:100%;padding:12px 18px;font-size:15px;background:#27823c;color:white;border:0;cursor:pointer;border-radius:6px;font-weight:bold;transition:background .2s,transform .2s}
-.roll-button:hover:not(:disabled),.start-button:hover{background:#1e6c30;transform:translateY(-1px)}
-.roll-button:disabled{opacity:.6;cursor:not-allowed}
-.message{margin:13px 0 10px;font-size:13px;line-height:1.5;color:#315c38;font-weight:bold;min-height:38px}
-.restart-button,.change-names-button{width:100%;padding:9px 12px;margin-top:8px;border:1px solid #cbd7c9;background:#fff;color:#31583a;border-radius:5px;font-size:12px;cursor:pointer}
-.restart-button:hover,.change-names-button:hover{background:#eaf2e8}
-.name-setup{width:min(620px,94%);margin:35px auto 55px;padding:27px 30px;background:#f7f9f5;border:1px solid #d7e0d4;border-radius:12px;box-shadow:0 6px 22px #00000012}
-.name-setup h2{margin:0 0 7px;color:#245b32;font-size:26px}
-.name-setup>p{margin:0 0 22px;color:#68766a;font-size:14px}
-.name-form{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-.name-form label{display:flex;flex-direction:column;gap:8px;text-align:left;color:#4b614f;font-size:12px;font-weight:bold}
-.name-form input{width:100%;height:43px;padding:0 12px;border:1px solid #cbd8c9;border-radius:5px;background:white;font-size:14px;outline:none}
-.name-form input:focus{border-color:#3b8c4d;box-shadow:0 0 0 3px #3b8c4d20}
-.name-form .start-button{grid-column:1/-1;margin-top:5px}
-.game-header{height:62px;max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e1e6df}
-.game-brand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:bold;color:#225b32}
-.header-caption{font-size:10px;letter-spacing:2px;color:#758177}
-.game-footer{text-align:center;padding:17px 10px 22px;color:#829084;font-size:10px;letter-spacing:1.4px}
-@media(max-width:800px){.game-layout{gap:18px}.board{flex:1 1 60%}.controls{width:245px;flex-basis:245px;padding:15px}.game-container{width:98%}}
-@media(max-width:620px){.game-header{height:54px}.game-brand{font-size:15px}.header-caption{font-size:8px;letter-spacing:1px}.game-layout{flex-direction:column;align-items:center}.board{width:min(100%,520px);flex:none}.controls{width:min(100%,520px);flex:none;margin-top:4px}.game-container>h1{font-size:22px}.name-setup{padding:22px 18px;margin-top:24px}.name-form{grid-template-columns:1fr}.name-form .start-button{grid-column:auto}.square-number{top:2px;left:2px}.board-legend{font-size:10px}}
-@media(prefers-reduced-motion:reduce){.dice{transition:none}.roll-button,.start-button{transition:none}}
+/* Basic styling for the Snake and Ladder game */
+.game-container {
+  text-align: center;
+  margin-top: 5px;
+  font-family: Arial, sans-serif;
+  width: 80%;
+  height: 80%;
+  margin: auto;
+}
+
+.board {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 50px);
+  grid-template-rows: repeat(10, 50px);
+
+  margin-bottom: 20px;
+  position: relative;
+  background-image: url(/9cbb23a42e3a08d88f05a3dbd442ae8c.998x1000x1.jpg);
+  background-repeat: no-repeat;
+  background-size: cover;
+  border: black;
+  /* backdrop-filter: brightness(5%); */
+  backdrop-filter: brightness(-7%);
+}
+
+.square {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #4545454f;
+  border: 1px solid #ddd;
+  font-size: 12px;
+  font-weight: bold;
+  /* color: #333; */
+  width: 50px;
+  height: 50px;
+  position: relative;
+}
+
+.player1 {
+  background-color: rgb(239, 8, 8);
+  color: white;
+  border-radius: 45px;
+}
+
+.player2 {
+  background-color: rgb(43, 0, 255);
+  color: white;
+  border-radius: 45px;
+}
+
+.snake-logo {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  top: 10px;
+  left: 10px;
+  z-index: 10;
+}
+.hii {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+
+  z-index: 10;
+}
+
+.controls {
+  margin-top: 20px;
+}
+
+.player-info {
+  margin-bottom: 10px;
+}
+
+.roll-button {
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.roll-button:hover {
+  background-color: #45a049;
+}
+
+.message {
+  margin-top: 10px;
+  font-size: 18px;
+  color: #5dd94f;
+  font-weight: bold;
+}
+
+.container {
+  text-align: center;
+}
+
+.dice {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  transform-style: preserve-3d;
+  transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1); /* Smoother transition */
+}
+
+.face {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border: 2px solid #333;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2rem;
+  font-weight: bold;
+  color: white;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+}
+
+.face-1 {
+  transform: rotateY(0deg) translateZ(50px);
+  background-color: #ff6666;
+}
+.face-2 {
+  transform: rotateY(90deg) translateZ(50px);
+  background-color: #ffcc66;
+}
+.face-3 {
+  transform: rotateY(180deg) translateZ(50px);
+  background-color: #66ff66;
+}
+.face-4 {
+  transform: rotateY(-90deg) translateZ(50px);
+  background-color: #66ccff;
+}
+.face-5 {
+  transform: rotateX(90deg) translateZ(50px);
+  background-color: #cc66ff;
+}
+.face-6 {
+  transform: rotateX(-90deg) translateZ(50px);
+  background-color: #ff66cc;
+}
+
+button {
+  margin-top: 20px;
+  padding: 10px 20px;
+  font-size: 1rem;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+button:hover {
+  background-color: #0056b3;
+  transform: scale(1.1);
+}
+
+#result {
+  margin-top: 10px;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #333;
+}
+/* Container to center the dice */
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 150px;
+  /* margin-top: 20px; */
+  position: relative;
+  width: 100%;
+  position: absolute;
+  top: 226px;
+  margin: 23px 0px 17px 405px;
+}
+
+/* Dice styling */
+.dice {
+  width: 100px;
+  height: 100px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1); /* Smooth transition */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Dice faces */
+.face {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2rem;
+  font-weight: bold;
+  color: white;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Individual dice faces with different colors */
+.face-1 {
+  transform: rotateY(0deg) translateZ(50px);
+  background-color: #ff6666;
+}
+.face-2 {
+  transform: rotateY(90deg) translateZ(50px);
+  background-color: #ffcc66;
+}
+.face-3 {
+  transform: rotateY(180deg) translateZ(50px);
+  background-color: #66ff66;
+}
+.face-4 {
+  transform: rotateY(-90deg) translateZ(50px);
+  background-color: #66ccff;
+}
+.face-5 {
+  transform: rotateX(90deg) translateZ(50px);
+  background-color: #cc66ff;
+}
+.face-6 {
+  transform: rotateX(-90deg) translateZ(50px);
+  background-color: #ff66cc;
+}
+
+/* Small layout improvements while keeping the original board artwork and colours */
+.game-container{width:min(1120px,96%);height:auto;margin:12px auto 28px}
+.game-container h1{margin:12px 0 22px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:26px;align-items:center;flex-direction:row}
+.board-grid{width:100%;max-width:650px;aspect-ratio:1;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));margin:0 auto 14px;backdrop-filter:none}
+.square{width:auto;height:auto;font-size:clamp(8px,1vw,13px)}
+.controls{width:100%;margin:0;padding:18px 16px;background:#f7f9f5;border:1px solid #d8e0d5;border-radius:10px;box-shadow:0 4px 15px #00000012}
+.controls h2{font-size:19px;color:#245b32;margin:0 0 14px}
+.player-info{display:grid;gap:8px}
+.player-info p{display:flex;align-items:center;gap:8px;margin:0;padding:9px 10px;background:#fff;border:1px solid #e0e5dc;border-radius:6px;font-size:13px}
+.player-info strong{margin-left:auto}
+.player-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.red-dot{background:rgb(239,8,8)}.blue-dot{background:rgb(43,0,255)}
+.current-turn{margin:13px 0 3px;padding:10px;background:#eaf2e8;border-radius:6px;color:#506352;font-size:13px}
+.current-turn b{color:#245b32}
+.container{position:static!important;width:100%;height:135px;margin:0;display:flex;justify-content:center;align-items:center;perspective:700px}
+.dice{width:76px;height:76px;display:block}
+.face{width:76px;height:76px;font-size:1.7rem;border-radius:6px}
+.face-1{transform:rotateY(0deg) translateZ(38px)}
+.face-2{transform:rotateY(90deg) translateZ(38px)}
+.face-3{transform:rotateY(180deg) translateZ(38px)}
+.face-4{transform:rotateY(-90deg) translateZ(38px)}
+.face-5{transform:rotateX(90deg) translateZ(38px)}
+.face-6{transform:rotateX(-90deg) translateZ(38px)}
+.roll-button{width:100%;margin:0;padding:12px 16px;background:#27823c;font-size:15px}
+.roll-button:disabled{opacity:.55;cursor:not-allowed}
+.message{font-size:14px;line-height:1.5;min-height:44px;margin:13px 0;color:#315c38}
+.restart-game-button,.edit-names-button{width:100%;margin:7px 0 0;padding:10px 12px;background:#fff;color:#31583a;border:1px solid #cbd7c9;border-radius:5px;font-size:12px;box-shadow:none}
+.restart-game-button:hover,.edit-names-button:hover{background:#eaf2e8;color:#245b32;transform:none}
+.player-setup{max-width:640px;margin:32px auto 48px;padding:25px 28px;background:#f7f9f5;border:1px solid #d8e0d5;border-radius:10px;box-shadow:0 5px 18px #00000012}
+.player-setup h2{margin:0 0 7px;color:#245b32;font-size:24px}
+.player-setup>p{margin:0 0 20px;color:#647568;font-size:14px}
+.player-setup form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.player-setup label{display:flex;flex-direction:column;gap:7px;text-align:left;color:#3e6045;font-weight:700;font-size:12px}
+.player-setup input{height:42px;width:100%;padding:0 11px;border:1px solid #cbd8c9;border-radius:5px;background:#fff;color:#243b2a;font-size:14px;outline:none}
+.player-setup input:focus{border-color:#27823c;box-shadow:0 0 0 3px #27823c20}
+.start-game-button{grid-column:1/-1;margin:5px 0 0;padding:12px 18px;background:#27823c;color:#fff;border:0;border-radius:5px;font-size:15px}
+.start-game-button:hover{background:#1e6c30;transform:none}
+.game-note{text-align:center;color:#879286;font-size:11px;padding:0 12px 18px}
+.both-players{position:absolute;bottom:2px;right:4px;color:#222}
+@media(max-width:850px){.board{grid-template-columns:minmax(0,1fr) 235px;gap:16px}.controls{padding:13px 11px}}
+@media(max-width:650px){.game-container{width:96%}.board{display:flex;flex-direction:column;gap:16px}.board-grid{width:min(100%,560px)}.controls{width:min(100%,560px);max-width:none}.player-setup{margin:22px auto 35px;padding:20px 16px}.player-setup form{grid-template-columns:1fr}.start-game-button{grid-column:auto}.container{height:120px}}
